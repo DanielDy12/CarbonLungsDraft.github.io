@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CarbonSource - Research Based Selector</title>
+    <style>
+        /* --- Inline CSS for Simplicity --- */
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f9fafb; color: #111827; margin: 0; padding: 0; line-height: 1.5; }
+        
+        /* Layout */
+        .header { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 1rem 2rem; position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; }
+        
+        /* Cards */
+        .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 0.75rem; overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; display: flex; flex-direction: column; }
+        .card:hover { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        .card-img { height: 140px; background: #f3f4f6; display: flex; align-items: center; justify-content: center; font-size: 0.875rem; color: #9ca3af; font-weight: 500; flex-shrink: 0; }
+        .card-body { padding: 1.5rem; flex-grow: 1; display: flex; flex-direction: column; }
+        
+        /* Typography */
+        h1, h2, h3 { margin: 0; }
+        .tag { display: inline-block; padding: 0.25rem 0.5rem; border-radius: 0.375rem; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; margin-right: 0.5rem; margin-bottom: 0.5rem; }
+        .tag-gray { background: #f3f4f6; color: #374151; }
+        .tag-blue { background: #eff6ff; color: #1d4ed8; }
+        .tag-red { background: #fef2f2; color: #b91c1c; }
+        .tag-yellow { background: #fffbeb; color: #b45309; }
+        
+        .text-sm { font-size: 0.875rem; color: #6b7280; }
+        .price { font-size: 1.125rem; font-weight: 700; color: #111827; margin-top: auto; }
+
+        /* Controls */
+        .btn { display: block; width: 100%; padding: 0.75rem; background: #111827; color: #fff; border: none; border-radius: 0.5rem; font-weight: 600; cursor: pointer; margin-top: 1rem; transition: background 0.2s; }
+        .btn:hover { background: #374151; }
+        .btn-outline { background: transparent; border: 1px solid #d1d5db; color: #374151; }
+        .btn-outline:hover { background: #f3f4f6; }
+        .btn-sm { padding: 0.4rem 0.8rem; font-size: 0.85rem; margin-top: 0; width: auto; }
+        
+        /* Search Bar */
+        .search-bar { width: 100%; max-width: 500px; padding: 12px 20px; margin: 20px auto; display: block; border: 1px solid #e5e7eb; border-radius: 50px; font-size: 1rem; outline: none; box-shadow: 0 2px 5px rgba(0,0,0,0.05); transition: all 0.2s; }
+        .search-bar:focus { border-color: #2563eb; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15); }
+        
+        /* Views */
+        #pairingView, #cartView, #checkoutView { display: none; }
+        
+        /* Pairing Layout */
+        .pairing-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+        .research-panel { background: #1f2937; color: white; padding: 2rem; border-radius: 1rem; }
+        
+        /* Sliders & Inputs */
+        .control-group { margin-bottom: 1.5rem; background: rgba(255,255,255,0.05); padding: 1rem; border-radius: 0.5rem; border: 1px solid rgba(255,255,255,0.1); }
+        label { display: block; margin-bottom: 0.5rem; font-size: 0.9rem; font-weight: 500; color: #d1d5db; }
+        select, input[type=range] { width: 100%; box-sizing: border-box; }
+        select { padding: 0.5rem; border-radius: 0.375rem; border: 1px solid #4b5563; background: #374151; color: white; }
+        
+        .data-readout { display: flex; justify-content: space-between; font-family: monospace; font-size: 0.85rem; color: #9ca3af; margin-top: 0.5rem; }
+        .data-value { color: #60a5fa; font-weight: bold; }
+
+        /* Epoxy Card */
+        .epoxy-result { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); padding: 1.5rem; border-radius: 0.5rem; margin-top: 2rem; }
+        
+        /* Categories */
+        .category-header { font-size: 1.25rem; font-weight: 700; margin: 2rem 0 1rem 0; color: #374151; border-bottom: 2px solid #e5e7eb; padding-bottom: 0.5rem; }
+
+        /* CART STYLES */
+        .cart-item { background: white; border: 1px solid #e5e7eb; padding: 1.5rem; border-radius: 0.5rem; display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        .cart-details h4 { margin: 0; font-size: 1.1rem; }
+        .cart-meta { font-size: 0.85rem; color: #6b7280; margin-top: 0.25rem; }
+        .cart-price { font-weight: bold; font-size: 1.2rem; }
+        .cart-remove { color: #ef4444; font-size: 0.85rem; cursor: pointer; text-decoration: underline; margin-left: 1rem; }
+        
+        /* CHECKOUT STYLES */
+        .checkout-form { background: white; padding: 2rem; border-radius: 1rem; border: 1px solid #e5e7eb; max-width: 600px; margin: 0 auto; }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { color: #374151; margin-bottom: 0.25rem; }
+        .form-input { width: 100%; padding: 0.75rem; border: 1px solid #d1d5db; border-radius: 0.375rem; font-size: 1rem; }
+        .summary-row { display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid #f3f4f6; }
+        .total-row { display: flex; justify-content: space-between; padding: 1rem 0; font-size: 1.25rem; font-weight: bold; border-top: 2px solid #e5e7eb; margin-top: 1rem; }
+
+        @media (max-width: 768px) { .pairing-layout { grid-template-columns: 1fr; } .cart-item { flex-direction: column; align-items: flex-start; gap: 1rem; } }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h2 onclick="goHome()" style="cursor:pointer;">Carbon<span style="color:#2563eb">Source</span></h2>
+        <div onclick="showCart()" style="cursor:pointer; display:flex; align-items:center; gap:0.5rem; font-weight: 600; background: #f3f4f6; padding: 0.5rem 1rem; border-radius: 2rem;">
+            🛒 Cart: <span id="cartCount">0</span>
+        </div>
+    </div>
+
+    <div class="container">
+        
+        <!-- CATALOG VIEW -->
+        <div id="catalogView">
+            <div style="text-align:center; margin-bottom: 3rem;">
+                <h1 style="font-size: 2.5rem; margin-bottom: 1rem; font-weight: 800;">Material and Epoxy Matcher</h1>
+                <p class="text-sm" style="max-width: 600px; margin: 0 auto; margin-bottom: 1.5rem;">Select the suitable material for your application! - CarbonLungProject</p>
+                <input type="text" id="searchInput" class="search-bar" placeholder="Search materials (e.g., 'Aramid', 'Twill', 'Armor')..." onkeyup="filterCatalog()">
+            </div>
+            
+            <div id="catalogContent"></div>
+            <div id="noResults" style="text-align:center; display:none; color:#6b7280; padding:2rem;">No materials found matching your search.</div>
+        </div>
+
+        <!-- PAIRING VIEW -->
+        <div id="pairingView">
+            <button onclick="goBack()" class="btn btn-outline" style="width: auto; margin-bottom: 1.5rem; border: none; padding-left: 0;">← Back to Materials</button>
+            
+            <div class="pairing-layout">
+                <!-- Left: Product Info -->
+                <div class="card" style="height: auto; cursor: default; border: none; box-shadow: none; background: transparent;">
+                    <div class="card-img" id="selectedImg" style="border-radius: 1rem; height: 250px;"></div>
+                    <div style="padding: 1.5rem 0;">
+                        <span class="tag tag-blue" id="selectedType"></span>
+                        <h1 id="selectedName" style="font-size: 2rem; margin: 0.5rem 0;"></h1>
+                        <p id="selectedDesc" style="color: #4b5563; line-height: 1.6;"></p>
+                        <div style="margin-top: 1.5rem; background: white; padding: 1.5rem; border-radius: 0.5rem; border: 1px solid #e5e7eb;">
+                            <h3 style="font-size: 1rem; margin-bottom: 1rem;">Material Properties</h3>
+                            <ul id="selectedProps" style="padding-left: 1.2rem; margin: 0; color: #4b5563; font-size: 0.9rem;"></ul>
+                        </div>
+                        <div style="margin-top: 1rem; background: #fffbeb; padding: 1rem; border-radius: 0.5rem; border: 1px solid #fcd34d;">
+                            <h4 style="margin: 0 0 0.5rem 0; font-size: 0.9rem; color: #92400e;">💡 ideal Use Cases</h4>
+                            <p id="selectedUses" style="margin: 0; font-size: 0.85rem; color: #b45309;"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Research/Chemistry Calculator -->
+                <div class="research-panel">
+                    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 1.5rem;">
+                        <h3>Epoxy matching wizard</h3>
+                    </div>
+
+                    <!-- CONTROLS -->
+                    <div class="control-group" style="background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.4);">
+                        <label style="color: #93c5fd; font-weight: bold;">1. Select Project Type</label>
+                        <select id="appSelect" onchange="runAlgorithm()" style="background: #1e3a8a; border-color: #3b82f6;">
+                            <option value="general">General / Cosmetic (Standard)</option>
+                            <option value="high_temp">High Heat Environment (Engine/Exhaust)</option>
+                            <option value="structural">Structural / High Stiffness</option>
+                            <option value="impact">Impact / Ballistic / Armor</option>
+                            <option value="marine">Marine / Moisture Resistance</option>
+                            <option value="electrical">Electrical / Insulation / Radomes</option>
+                        </select>
+                    </div>
+
+                    <div class="control-group">
+                        <label>2. Application Method</label>
+                        <select id="methodSelect" onchange="runAlgorithm()">
+                            <option value="infusion">Vacuum Infusion (Requires Low Viscosity)</option>
+                            <option value="hand_layup">Hand Layup (Standard)</option>
+                            <option value="structural">Structural/Thick Laminate</option>
+                        </select>
+                        <div class="data-readout">
+                            <span>Viscosity Limit:</span>
+                            <span id="viscLimitDisplay">&lt; 1000 cP</span>
+                        </div>
+                    </div>
+
+                    <!-- RESULT -->
+                    <div id="epoxyResult" class="epoxy-result">
+                        <small style="text-transform:uppercase; letter-spacing:1px; color:#9ca3af; font-size: 0.7rem;">Recommended Resin System</small>
+                        <h2 id="epoxyName" style="color:#60a5fa; margin: 0.5rem 0;">Calculating...</h2>
+                        <p id="epoxyDesc" class="text-sm" style="color: #d1d5db; margin-bottom: 1rem;"></p>
+                        <div style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem;">
+                            <div class="data-readout">
+                                <span>Viscosity (25°C):</span>
+                                <span id="effVisc" style="color:#34d399;"></span>
+                            </div>
+                            <div class="data-readout">
+                                <span>Pot Life:</span>
+                                <span id="estPotLife"></span>
+                            </div>
+                            <div class="data-readout" style="margin-top: 0.5rem;">
+                                <span>Max Cure Temp (Tg):</span>
+                                <span id="maxCureTemp" style="color: #fca5a5;"></span>
+                            </div>
+                            <div class="data-readout" style="margin-top: 0.5rem; border-top: 1px dashed rgba(255,255,255,0.2); padding-top: 0.5rem;">
+                                <span>Resin Price:</span>
+                                <span id="resinPrice" style="color: white; font-weight: bold;"></span>
+                            </div>
+                        </div>
+
+                        <button class="btn" onclick="addToCart()" style="background: #2563eb; margin-top: 1.5rem;">Add Bundle to Cart</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CART VIEW -->
+        <div id="cartView">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 2rem;">
+                <h1 style="font-size: 2rem; font-weight: 800;">Your Project Cart</h1>
+                <button onclick="goHome()" class="btn btn-outline" style="width: auto; margin:0;">Continue Shopping</button>
+            </div>
+
+            <div id="cartItemsContainer">
+                <!-- Items injected here -->
+            </div>
+
+            <div id="emptyCartMessage" style="text-align:center; padding: 4rem; display:none;">
+                <h3 style="color:#9ca3af;">Your cart is empty.</h3>
+                <button onclick="goHome()" class="btn" style="width:auto; margin: 1rem auto; background: #2563eb;">Start a Project</button>
+            </div>
+
+            <div id="cartSummary" style="background: white; padding: 2rem; border-radius: 0.5rem; border: 1px solid #e5e7eb; margin-top: 2rem; max-width: 400px; margin-left: auto;">
+                <div class="summary-row">
+                    <span>Subtotal</span>
+                    <span id="cartSubtotal">$0.00</span>
+                </div>
+                <div class="summary-row">
+                    <span>Shipping</span>
+                    <span>Free</span>
+                </div>
+                <div class="total-row">
+                    <span>Total</span>
+                    <span id="cartTotal">$0.00</span>
+                </div>
+                <button onclick="showCheckout()" class="btn" style="background: #059669; margin-top: 1.5rem;">Proceed to Checkout</button>
+            </div>
+        </div>
+
+        <!-- CHECKOUT VIEW -->
+        <div id="checkoutView">
+            <button onclick="showCart()" class="btn btn-outline" style="width: auto; margin-bottom: 1.5rem; border: none; padding-left: 0;">← Back to Cart</button>
+            
+            <h1 style="text-align:center; margin-bottom: 2rem; font-weight: 800;">Secure Checkout</h1>
+            
+            <div class="checkout-form">
+                <h3 style="margin-bottom: 1.5rem; padding-bottom: 0.5rem; border-bottom: 1px solid #e5e7eb;">Shipping & Payment</h3>
+                
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" class="form-input" placeholder="John Doe">
+                </div>
+                
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" class="form-input" placeholder="john@example.com">
+                </div>
+
+                <div class="form-group">
+                    <label>Shipping Address</label>
+                    <input type="text" class="form-input" placeholder="123 Carbon Lane">
+                </div>
+
+                <div style="display:grid; grid-template-columns: 2fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label>Card Number</label>
+                        <input type="text" class="form-input" placeholder="0000 0000 0000 0000">
+                    </div>
+                    <div class="form-group">
+                        <label>CVV</label>
+                        <input type="text" class="form-input" placeholder="123">
+                    </div>
+                </div>
+
+                <div class="total-row">
+                    <span>Total to Pay:</span>
+                    <span id="checkoutTotal">$0.00</span>
+                </div>
+
+                <button onclick="processPayment()" class="btn" style="background: #2563eb;">Pay Now</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- DATA FROM UPLOADED DOCUMENTS (Expanded) ---
+        
+        const materials = [
+            // --- CARBON FIBER ---
+            { 
+                category: "Carbon Fiber",
+                items: [
+                    { 
+                        id: 101, 
+                        name: "PAN-Based Carbon Fiber", 
+                        source: "Generic Source", 
+                        price: 3.50, 
+                        unit: "/yd",
+                        img: "No Image", 
+                        type: "High Strength",
+                        desc: "Best overall balance of strength and stiffness. The industry standard.",
+                        props: ["High tensile strength", "Good stiffness", "Excellent fatigue resistance"],
+                        uses: "Aerospace structures, Automotive parts, Sporting goods, Wind turbine blades",
+                        appTags: ["general", "structural", "marine", "impact"]
+                    },
+                    { 
+                        id: 102, 
+                        name: "Pitch-Based Carbon Fiber", 
+                        source: "Specialty Supply", 
+                        price: 5.00, 
+                        unit: "/yd",
+                        img: "No Image", 
+                        type: "High Modulus",
+                        desc: "Extremely stiff fibers with excellent thermal conductivity.",
+                        props: ["Very high modulus", "Excellent thermal conductivity", "Brittle"],
+                        uses: "Space structures, Satellite components, Thermal heat sinks",
+                        appTags: ["high_temp", "structural"] 
+                    },
+                    { 
+                        id: 103, 
+                        name: "High Strength (HS) Carbon", 
+                        source: "Aero Materials", 
+                        price: 4.50, 
+                        unit: "/yd",
+                        img: "No Image", 
+                        type: "High Tensile",
+                        desc: "Very high tensile strength with moderate modulus.",
+                        props: ["Excellent damage tolerance", "Good fatigue performance", "Less stiff than HM"],
+                        uses: "Aircraft structures, Pressure vessels, Automotive components",
+                        appTags: ["structural", "impact", "general"]
+                    },
+                     { 
+                        id: 104, 
+                        name: "High Modulus (HM) Carbon", 
+                        source: "Space Composites", 
+                        price: 5.00, 
+                        unit: "/yd",
+                        img: "No Image", 
+                        type: "Ultra-Stiff",
+                        desc: "Extremely high stiffness, minimal deformation under load.",
+                        props: ["Minimal deformation", "Brittle", "Very expensive"],
+                        uses: "Spacecraft booms, Precision instruments",
+                        appTags: ["structural"]
+                    },
+                    { 
+                        id: 105, 
+                        name: "Ultra-High-Modulus (UHM)", 
+                        source: "Scientific Supply", 
+                        price: 5.00, 
+                        unit: "/yd",
+                        img: "No Image", 
+                        type: "Max Stiffness",
+                        desc: "Maximum stiffness available, exceptional dimensional stability.",
+                        props: ["Exceptional stability", "Very brittle", "Limited availability"],
+                        uses: "Scientific instruments, Satellites",
+                        appTags: ["structural"]
+                    },
+                    { 
+                        id: 106, 
+                        name: "Standard-Modulus (SM)", 
+                        source: "General Supply", 
+                        price: 2.50, 
+                        unit: "/yd",
+                        img: "No Image", 
+                        type: "Commercial Grade",
+                        desc: "Moderate strength and stiffness, cost-effective.",
+                        props: ["Cost-effective", "Easy to process", "Lower performance"],
+                        uses: "Sporting goods, Consumer products",
+                        appTags: ["general", "cosmetic"]
+                    },
+                    { 
+                        id: 107, 
+                        name: "Aerospace-Grade Carbon", 
+                        source: "Certified Aero", 
+                        price: 5.00, 
+                        unit: "/yd",
+                        img: "No Image", 
+                        type: "Certified",
+                        desc: "Controlled quality, high consistency, reliable performance.",
+                        props: ["Reliable", "Certified performance", "High cost"],
+                        uses: "Aircraft and spacecraft structures",
+                        appTags: ["structural", "high_temp", "impact"]
+                    },
+                    { 
+                        id: 108, 
+                        name: "Industrial-Grade Carbon", 
+                        source: "Bulk Supply", 
+                        price: 1.50, 
+                        unit: "/yd",
+                        img: "No Image", 
+                        type: "Economy",
+                        desc: "Good strength at lower cost, affordable for mass production.",
+                        props: ["Good strength", "Affordable", "Less consistent properties"],
+                        uses: "Automotive, Construction reinforcement",
+                        appTags: ["general", "structural"]
+                    }
+                ]
+            },
+            // --- GLASS FIBER ---
+            {
+                category: "Glass Fiber",
+                items: [
+                    { 
+                        id: 201, 
+                        name: "E-Glass (Electrical Grade)", 
+                        source: "Fiber Source", 
+                        price: 1.00, 
+                        unit: "/yd",
+                        img: "No Image", 
+                        type: "General Purpose",
+                        desc: "The cost-effective standard. Good electrical insulation and decent strength.",
+                        props: ["Low cost", "Electrically insulating", "Chemical resistance"],
+                        uses: "Boat hulls, Circuit boards, General panels, Wind turbines",
+                        appTags: ["marine", "general", "electrical"]
+                    },
+                    { 
+                        id: 202, 
+                        name: "S-2 Glass (Structural)", 
+                        source: "Defense Materials", 
+                        price: 3.00, 
+                        unit: "/yd",
+                        img: "No Image", 
+                        type: "High Strength",
+                        desc: "30-40% stronger than E-glass. Superior impact resistance.",
+                        props: ["High tensile strength", "High impact resistance", "Higher heat tolerance"],
+                        uses: "Military armor, Aerospace fairings, High-performance sports",
+                        appTags: ["structural", "impact", "high_temp"]
+                    },
+                    { 
+                        id: 203, 
+                        name: "C-Glass (Chemical)", 
+                        source: "ChemSafe", 
+                        price: 2.00, 
+                        unit: "/yd",
+                        img: "No Image", 
+                        type: "Chemical Resistant",
+                        desc: "Superior resistance to acids and corrosive environments.",
+                        props: ["Acid resistance", "Corrosion resistance", "Moderate strength"],
+                        uses: "Chemical storage tanks, Corrosion-resistant liners, Pipes",
+                        appTags: ["marine", "general"]
+                    },
+                    { 
+                        id: 204, 
+                        name: "D-Glass (Dielectric)", 
+                        source: "Tech Fibers", 
+                        price: 4.00, 
+                        unit: "/yd",
+                        img: "No Image", 
+                        type: "Low Dielectric",
+                        desc: "Low dielectric constant for good electrical insulation.",
+                        props: ["Excellent electrical properties", "Stable signal transmission", "Low mechanical strength"],
+                        uses: "Electronics, Radar domes, Telecommunications",
+                        appTags: ["electrical"]
+                    },
+                    { 
+                        id: 205, 
+                        name: "R-Glass (Reinforcement)", 
+                        source: "Adv. Composites", 
+                        price: 3.50, 
+                        unit: "/yd",
+                        img: "No Image", 
+                        type: "High Performance",
+                        desc: "High tensile strength and stiffness. Better fatigue resistance than E-glass.",
+                        props: ["Stronger than E-glass", "Good temp resistance", "Higher cost"],
+                        uses: "Aerospace components, Advanced composites",
+                        appTags: ["structural", "high_temp"]
+                    },
+                    { 
+                        id: 206, 
+                        name: "AR-Glass (Alkali-Resistant)", 
+                        source: "Construction Supply", 
+                        price: 1.50, 
+                        unit: "/yd",
+                        img: "No Image", 
+                        type: "Construction",
+                        desc: "Resistance to alkaline environment. Withstands cement exposure.",
+                        props: ["Alkali resistance", "Good durability", "Lower strength"],
+                        uses: "Concrete reinforcement, Facade panels, Architectural elements",
+                        appTags: ["general", "structural"]
+                    }
+                ]
+            },
+            // --- ARAMID ---
+            {
+                category: "Aramid (Kevlar)",
+                items: [
+                    { 
+                        id: 301, 
+                        name: "Para-Aramid (Kevlar)", 
+                        source: "Safety Supply", 
+                        price: 4.00, 
+                        unit: "/yd",
+                        img: "No Image", 
+                        type: "Ballistic Grade",
+                        desc: "Outstanding toughness and energy absorption.",
+                        props: ["High impact resistance", "Low density", "Abrasion resistant"],
+                        uses: "Ballistic armor, Helmets, Aerospace panels",
+                        appTags: ["impact", "structural"]
+                    },
+                    { 
+                        id: 302, 
+                        name: "Meta-Aramid (Nomex)", 
+                        source: "FireSafe", 
+                        price: 3.50, 
+                        unit: "/yd",
+                        img: "No Image", 
+                        type: "Fire Resistant",
+                        desc: "Excellent thermal and flame resistance. Does not melt or drip.",
+                        props: ["Flame resistance", "Stable at high temps", "Good insulation"],
+                        uses: "Fire-resistant clothing, Aircraft insulation, Electrical insulation",
+                        appTags: ["high_temp", "electrical"]
+                    },
+                    { 
+                        id: 303, 
+                        name: "Ballistic Aramid Cloth", 
+                        source: "Defense Supply", 
+                        price: 4.50, 
+                        unit: "/yd",
+                        img: "No Image", 
+                        type: "Impact Weave",
+                        desc: "Optimized weave for energy absorption. Excellent impact resistance.",
+                        props: ["Impact resistance", "Poor stiffness", "Not load-bearing"],
+                        uses: "Ballistic armor (non-structural)",
+                        appTags: ["impact"]
+                    },
+                    { 
+                        id: 304, 
+                        name: "Structural Aramid Cloth", 
+                        source: "Aero Structures", 
+                        price: 4.50, 
+                        unit: "/yd",
+                        img: "No Image", 
+                        type: "Structural",
+                        desc: "Tightly woven with higher fiber alignment for better load distribution.",
+                        props: ["Better load distribution", "Improves durability", "Low compressive stiffness"],
+                        uses: "Aerospace components, Composite panels",
+                        appTags: ["structural", "impact"]
+                    },
+                    { 
+                        id: 305, 
+                        name: "Hybrid Aramid Cloth", 
+                        source: "Hybrid Materials", 
+                        price: 5.00, 
+                        unit: "/yd",
+                        img: "No Image", 
+                        type: "Carbon/Aramid",
+                        desc: "Combines the stiffness of carbon with the toughness of aramid.",
+                        props: ["Balanced stiffness/toughness", "Catastrophic failure prevention"],
+                        uses: "Aircraft panels, Automotive safety structures",
+                        appTags: ["impact", "structural", "general"]
+                    },
+                    { 
+                        id: 306, 
+                        name: "High-Modulus Aramid", 
+                        source: "Specialty Aramid", 
+                        price: 5.00, 
+                        unit: "/yd",
+                        img: "No Image", 
+                        type: "High Stiffness",
+                        desc: "Higher stiffness than standard aramid. Reduced deformation.",
+                        props: ["Higher stiffness", "Lower toughness", "Higher cost"],
+                        uses: "Specialized aerospace components",
+                        appTags: ["structural"]
+                    },
+                    { 
+                        id: 307, 
+                        name: "Aramid Paper (Nomex)", 
+                        source: "Insulation Supply", 
+                        price: 2.00, 
+                        unit: "/sheet",
+                        img: "No Image", 
+                        type: "Insulation Paper",
+                        desc: "Lightweight, thermally stable sheet form.",
+                        props: ["Excellent insulation", "Flame resistance", "Not woven"],
+                        uses: "Honeycomb cores, Electrical insulation",
+                        appTags: ["high_temp", "electrical"]
+                    }
+                ]
+            }
+        ];
+
+        // RESIN DATA (UPDATED: Added Prices)
+        const epoxies = [
+            { 
+                id: 'e1', 
+                name: "LH 289 (High Temp/Low Visc)", 
+                price: 4.50,
+                baseViscosity: 600, 
+                type: "low_visc",
+                cureType: "Slow", 
+                basePotLife: 30.5, 
+                baseFullCure: 12,
+                maxTemp: 211.0, 
+                desc: "Aero-grade high-temp system. Max cure temp 211°C. Ideal for engine components and high-heat environments."
+            },
+            { 
+                id: 'e2', 
+                name: "Araldite PY 302-2", 
+                price: 3.00,
+                baseViscosity: 7250, 
+                type: "med_visc",
+                cureType: "Fast", 
+                basePotLife: 45,
+                baseFullCure: 24,
+                maxTemp: 70, 
+                desc: "Standard DGEBA resin. Reliable mechanical properties for general purpose and cosmetic parts."
+            },
+            { 
+                id: 'e3', 
+                name: "Araldite GY 250", 
+                price: 2.50,
+                baseViscosity: 11000, 
+                type: "high_visc",
+                cureType: "Slow", 
+                basePotLife: 60, 
+                baseFullCure: 24,
+                maxTemp: 80, 
+                desc: "High-viscosity (10k+ cP) unmodified Bisphenol-A. Excellent structural bonding for thick laminates."
+            },
+            { 
+                id: 'e4', 
+                name: "Epidian 505", 
+                price: 3.50,
+                baseViscosity: 1500,
+                type: "med_visc",
+                cureType: "Slow", 
+                basePotLife: 59,
+                baseFullCure: 24,
+                maxTemp: 120.7, 
+                desc: "Versatile medium-viscosity resin with good thermal stability (up to 120°C). Good all-rounder."
+            },
+            { 
+                id: 'e5', 
+                name: "AM36 (Rapid Cure)", 
+                price: 5.00,
+                baseViscosity: 2000, 
+                type: "high_visc",
+                cureType: "Fast", 
+                basePotLife: 24,
+                baseFullCure: 6,
+                maxTemp: 188.5, 
+                desc: "Fast-setting system. Excellent heat resistance but short working time."
+            }
+        ];
+
+        let cartItems = [];
+        let currentMaterial = null;
+        let currentRecommendedResin = null;
+
+        // --- NAVIGATION ---
+        function hideAllViews() {
+            document.getElementById('catalogView').style.display = 'none';
+            document.getElementById('pairingView').style.display = 'none';
+            document.getElementById('cartView').style.display = 'none';
+            document.getElementById('checkoutView').style.display = 'none';
+        }
+
+        function goHome() {
+            hideAllViews();
+            document.getElementById('catalogView').style.display = 'block';
+        }
+
+        function goBack() {
+            goHome();
+        }
+
+        function showCart() {
+            hideAllViews();
+            renderCart();
+            document.getElementById('cartView').style.display = 'block';
+        }
+
+        function showCheckout() {
+            if (cartItems.length === 0) return;
+            hideAllViews();
+            document.getElementById('checkoutView').style.display = 'block';
+            updateCheckoutTotal();
+        }
+
+        // --- RENDER CATALOG ---
+
+        function renderCatalog(data = materials) {
+            const container = document.getElementById('catalogContent');
+            const noResults = document.getElementById('noResults');
+            let html = '';
+            let hasItems = false;
+
+            data.forEach(cat => {
+                if(cat.items.length > 0) {
+                    hasItems = true;
+                    html += `<div class="category-header">${cat.category}</div>`;
+                    html += `<div class="grid">`;
+                    cat.items.forEach(item => {
+                        html += `
+                            <div class="card" onclick="selectProduct(${item.id})">
+                                <div class="card-img">${item.img}</div>
+                                <div class="card-body">
+                                    <div>
+                                        <span class="tag tag-gray">${item.type}</span>
+                                        <h3>${item.name}</h3>
+                                        <p class="text-sm" style="margin-top:0.5rem; line-height:1.4;">${item.desc.substring(0, 80)}...</p>
+                                        
+                                        <div style="margin-top: 0.75rem; padding-top: 0.5rem; border-top: 1px solid #f3f4f6;">
+                                            <span style="font-size: 0.7rem; font-weight: 700; color: #6b7280; text-transform: uppercase;">Ideal Use Cases:</span>
+                                            <p style="font-size: 0.8rem; color: #4b5563; margin: 0.1rem 0 0 0; line-height: 1.3;">${item.uses}</p>
+                                        </div>
+                                    </div>
+                                    <div class="price" style="margin-top: 1rem;">$${item.price.toFixed(2)}${item.unit}</div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    html += `</div>`;
+                }
+            });
+
+            container.innerHTML = html;
+            noResults.style.display = hasItems ? 'none' : 'block';
+        }
+
+        function filterCatalog() {
+            const term = document.getElementById('searchInput').value.toLowerCase();
+            const filteredData = materials.map(category => {
+                return {
+                    ...category,
+                    items: category.items.filter(item => 
+                        item.name.toLowerCase().includes(term) ||
+                        item.type.toLowerCase().includes(term) ||
+                        item.desc.toLowerCase().includes(term) ||
+                        item.uses.toLowerCase().includes(term)
+                    )
+                };
+            }).filter(category => category.items.length > 0);
+            renderCatalog(filteredData);
+        }
+
+        function selectProduct(id) {
+            for (const cat of materials) {
+                const found = cat.items.find(i => i.id === id);
+                if (found) {
+                    currentMaterial = found;
+                    break;
+                }
+            }
+            
+            document.getElementById('selectedName').innerText = currentMaterial.name;
+            document.getElementById('selectedType').innerText = currentMaterial.type;
+            document.getElementById('selectedDesc').innerText = currentMaterial.desc;
+            document.getElementById('selectedUses').innerText = currentMaterial.uses;
+            document.getElementById('selectedImg').innerText = currentMaterial.img;
+            
+            const propsList = document.getElementById('selectedProps');
+            propsList.innerHTML = currentMaterial.props.map(p => `<li>${p}</li>`).join('');
+
+            hideAllViews();
+            document.getElementById('pairingView').style.display = 'block';
+
+            runAlgorithm();
+        }
+
+        // --- ALGORITHM ---
+
+        function runAlgorithm() {
+            const method = document.getElementById('methodSelect').value;
+            const appType = document.getElementById('appSelect').value;
+            
+            const methodLimit = method === 'infusion' ? 600 : method === 'hand_layup' ? 1500 : 5000;
+            document.getElementById('viscLimitDisplay').innerText = method === 'infusion' ? "< 1000 cP" : method === 'hand_layup' ? "1000-8000 cP" : "> 8000 cP";
+
+            let bestResin = null;
+            let candidates = epoxies;
+
+            if (appType === 'high_temp') {
+                const highTempCandidates = candidates.filter(e => e.maxTemp > 150);
+                if (highTempCandidates.length > 0) candidates = highTempCandidates;
+            }
+            
+            if (candidates.length > 0) {
+                if (method === 'infusion') {
+                    // Reduce without initial value automatically takes first element as prev
+                    bestResin = candidates.reduce((prev, curr) => prev.baseViscosity < curr.baseViscosity ? prev : curr);
+                } else if (method === 'structural') {
+                    bestResin = candidates.reduce((prev, curr) => prev.baseViscosity > curr.baseViscosity ? prev : curr);
+                } else {
+                     bestResin = candidates.find(e => e.baseViscosity > 1000 && e.baseViscosity < 8000);
+                }
+            }
+
+            if (!bestResin) {
+                 if (epoxies.length > 0) bestResin = epoxies[0];
+            }
+
+            // Hard check overrides
+            if (method === 'infusion' && bestResin && bestResin.baseViscosity > 1000) {
+                 const lowVisc = epoxies.find(e => e.baseViscosity < 1000);
+                 if(lowVisc) bestResin = lowVisc;
+            }
+
+            if (appType === 'high_temp' && bestResin && bestResin.maxTemp < 150) {
+                 const highTempOption = epoxies.find(e => e.maxTemp > 180);
+                 if(highTempOption) bestResin = highTempOption;
+            }
+            
+            if(!bestResin && epoxies.length > 0) bestResin = epoxies[0]; 
+
+            currentRecommendedResin = bestResin;
+
+            document.getElementById('epoxyName').innerText = bestResin.name;
+            document.getElementById('epoxyDesc').innerText = bestResin.desc;
+            document.getElementById('effVisc').innerText = bestResin.baseViscosity + " mPa·s";
+            
+            const estPotLife = bestResin.basePotLife;
+            document.getElementById('estPotLife').innerText = estPotLife > 60 ? (estPotLife/60).toFixed(1) + " hrs" : estPotLife + " mins";
+            document.getElementById('maxCureTemp').innerText = bestResin.maxTemp + "°C";
+            document.getElementById('resinPrice').innerText = "$" + bestResin.price.toFixed(2);
+        }
+
+        // --- CART LOGIC ---
+
+        function addToCart() {
+            if(!currentMaterial || !currentRecommendedResin) return;
+            
+            const newItem = {
+                id: Date.now(),
+                material: currentMaterial,
+                resin: currentRecommendedResin,
+                appType: document.getElementById('appSelect').value,
+                method: document.getElementById('methodSelect').value,
+                totalPrice: currentMaterial.price + currentRecommendedResin.price
+            };
+
+            cartItems.push(newItem);
+            updateCartCount();
+            alert("Project bundle added to cart!");
+            showCart();
+        }
+
+        function updateCartCount() {
+            document.getElementById('cartCount').innerText = cartItems.length;
+        }
+
+        function removeFromCart(id) {
+            cartItems = cartItems.filter(item => item.id !== id);
+            updateCartCount();
+            renderCart();
+            if (cartItems.length === 0 && document.getElementById('checkoutView').style.display === 'block') {
+                showCart();
+            }
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cartItemsContainer');
+            const summary = document.getElementById('cartSummary');
+            const emptyMsg = document.getElementById('emptyCartMessage');
+            
+            container.innerHTML = '';
+
+            if (cartItems.length === 0) {
+                summary.style.display = 'none';
+                emptyMsg.style.display = 'block';
+                return;
+            }
+
+            summary.style.display = 'block';
+            emptyMsg.style.display = 'none';
+
+            let subtotal = 0;
+
+            cartItems.forEach(item => {
+                subtotal += item.totalPrice;
+                const html = `
+                    <div class="cart-item">
+                        <div class="cart-details">
+                            <h4>${item.material.name}</h4>
+                            <div class="cart-meta">
+                                <div><span style="font-weight:600;">+ Paired Resin:</span> ${item.resin.name}</div>
+                                <div><span style="font-weight:600;">Application:</span> ${item.appType} (${item.method})</div>
+                            </div>
+                        </div>
+                        <div style="display:flex; align-items:center;">
+                            <div class="cart-price">$${item.totalPrice.toFixed(2)}</div>
+                            <div class="cart-remove" onclick="removeFromCart(${item.id})">Remove</div>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += html;
+            });
+
+            document.getElementById('cartSubtotal').innerText = "$" + subtotal.toFixed(2);
+            document.getElementById('cartTotal').innerText = "$" + subtotal.toFixed(2);
+        }
+
+        // --- CHECKOUT LOGIC ---
+
+        function updateCheckoutTotal() {
+             let total = cartItems.reduce((sum, item) => sum + item.totalPrice, 0);
+             document.getElementById('checkoutTotal').innerText = "$" + total.toFixed(2);
+        }
+
+        function processPayment() {
+            const inputs = document.querySelectorAll('.checkout-form input');
+            let filled = true;
+            inputs.forEach(input => {
+                if(input.value.trim() === '') filled = false;
+            });
+
+            if(!filled) {
+                alert("Please fill in all payment details.");
+                return;
+            }
+
+            // Simulate processing
+            const btn = document.querySelector('#checkoutView .btn');
+            const originalText = btn.innerText;
+            btn.innerText = "Processing...";
+            btn.disabled = true;
+
+            setTimeout(() => {
+                alert("Payment Successful! Your order has been placed.");
+                cartItems = [];
+                updateCartCount();
+                goHome();
+                btn.innerText = originalText;
+                btn.disabled = false;
+                // clear inputs
+                inputs.forEach(input => input.value = '');
+            }, 1500);
+        }
+
+        // Init
+        renderCatalog();
+
+    </script>
+</body>
+</html>
